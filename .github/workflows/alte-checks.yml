@@ -51,6 +51,9 @@ jobs:
       - name: Lights Off checks
         if: ${{ !cancelled() && steps.syntax.outcome == 'success' }}
         run: node tests/theme.test.js
+      - name: Loading intro checks
+        if: ${{ !cancelled() && steps.syntax.outcome == 'success' }}
+        run: node tests/loading-intro.test.js
       - name: Vocabulary checks
         if: ${{ !cancelled() && steps.syntax.outcome == 'success' }}
         run: node tests/vocabulary-data.test.js

@@ -8,7 +8,7 @@ vm.runInContext(read("js/activities/flash-cards.js"),scope);
 function node(){
   const values=new Set();
   return {hidden:false,dataset:{},attributes:{},textContent:"",
-    style:{removeProperty(k){delete this[k]}},
+    style:{removeProperty(k){delete this[k]},setProperty(k,v){this[k]=v}},
     classList:{add(k){values.add(k)},remove(k){values.delete(k)},contains(k){return values.has(k)},toggle(k,v){if(v)values.add(k);else values.delete(k)}},
     setAttribute(k,v){this.attributes[k]=v},removeAttribute(k){delete this.attributes[k]},
     getBoundingClientRect(){return {width:800,height:600,top:0}}
@@ -49,6 +49,33 @@ game.changeTimer(-1);assert.equal(state.autoSeconds,5);
 intervals.get(state.countdownTimer).fn();assert.equal(state.countdown,4);
 intervals.get(state.autoTimer).fn();flush();assert.equal(state.position,1);
 game.stopAuto();assert.equal(intervals.size,0);assert.equal(elements.timerUpButton.disabled,false);assert.equal(state.countdown,5);
+// A wide fullscreen viewport can still have a shallow artwork frame.
+state.displayMode="picture";
+state.deck=[{id:"A",word:"A",visual:{type:"text",alphabetLetter:"A",aspectRatio:"1 / 1"}},{id:"M",word:"M",visual:{type:"text",alphabetLetter:"M",aspectRatio:"1 / 1"}},{id:"h",word:"h",visual:{type:"text",alphabetLetter:"h",aspectRatio:"1 / 1"}},{id:"g",word:"g",visual:{type:"text",alphabetLetter:"g",aspectRatio:"1 / 1"}}];state.position=0;
+elements.answerArea.getBoundingClientRect=()=>({width:2200,height:500});
+game.render();flush();
+const fitted=parseInt(elements.pictureFrame.style.height);
+const upperGlyph=parseInt(elements.pictureFrame.style["--alphabet-font-size"]);
+assert.equal(elements.pictureFrame.classList.contains("alphabet-uppercase"),true);
+assert.ok(upperGlyph>0&&upperGlyph<=fitted*.84);
+assert.ok(upperGlyph*1.10<=fitted*.94,"uppercase line box and padding fit the interior");
+game.next();flush();assert.equal(parseInt(elements.pictureFrame.style["--alphabet-font-size"]),upperGlyph,"M uses same size as A");
+game.next();flush();
+const glyph=parseInt(elements.pictureFrame.style["--alphabet-font-size"]);
+assert.equal(elements.pictureFrame.classList.contains("alphabet-uppercase"),false);
+assert.ok(glyph>0&&glyph<=fitted*.70&&upperGlyph>glyph);
+assert.ok(glyph*1.32<=fitted*.94,"lowercase line box and padding fit the interior");
+game.next();flush();assert.equal(parseInt(elements.pictureFrame.style["--alphabet-font-size"]),glyph,"descenders use same size");
+elements.answerArea.getBoundingClientRect=()=>({width:2200,height:800});
+game.fitArtwork();assert.ok(parseInt(elements.pictureFrame.style["--alphabet-font-size"])>glyph,"letter grows with available height");
+elements.answerArea.getBoundingClientRect=()=>({width:2200,height:100});
+game.fitArtwork();assert.equal(elements.pictureFrame.style["--alphabet-font-size"],"0px");
+state.deck=[cards[0]];state.position=0;elements.answerArea.getBoundingClientRect=()=>({width:800,height:600});game.render();flush();
+assert.equal(elements.pictureFrame.style["--alphabet-font-size"],undefined,"ordinary artwork clears alphabet sizing");
+const alphabetCSS=read("css/classroom-generated-visuals.css");
+assert.match(alphabetCSS,/\.card-picture\.text-visual\s*\{[^}]*font-size: var\(--alphabet-font-size,[^;]+;[^}]*line-height: 1\.2;[^}]*padding: \.06em \.04em;/s);
+assert.match(alphabetCSS,/\.picture-frame\.alphabet-uppercase \.card-picture\.text-visual\s*\{[^}]*line-height: \.86;[^}]*padding: \.24em \.04em 0;/s);
+assert.equal(elements.pictureFrame.classList.contains("alphabet-uppercase"),false,"ordinary artwork clears uppercase alignment");
 state.gameMode="missing";game.toggleAuto();assert.equal(intervals.size,0);
 state.gameMode="flashcards";state.deck=[];state.position=0;game.render();assert.equal(elements.counter.textContent,"0 / 0");
 game.next();game.previous();assert.equal(state.position,0);

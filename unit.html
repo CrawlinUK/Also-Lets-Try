@@ -14,27 +14,88 @@
   <link rel="preload" href="images/ui/AlsoNewWindowIcon.svg?v=20261013-book2-unit2-images" as="image" type="image/svg+xml">
   <link rel="preload" href="images/ui/AlsoCogSettings.svg?v=20261013-book2-unit2-images" as="image" type="image/svg+xml">
   <style>
-    #loadingScreen {
+    /* LD-unit and TL-unit share the same full-screen geometry. Only LD-unit
+       has a background and captures input; TL-unit is transparent. */
+    #loadingScreen,
+    #titleOverlay {
       position: fixed;
-      z-index: 9999;
       inset: 0;
       display: grid;
       place-items: center;
-      background: #f8fbfa;
-      opacity: 1;
-      transition: opacity .24s ease;
     }
-    #loadingScreen.loading-complete {
-      opacity: 0;
+    #loadingScreen {
+      z-index: 9999;
+      background: var(--page, #f8fbfa);
+    }
+    #titleOverlay {
+      z-index: 10000;
       pointer-events: none;
+      opacity: 1;
+      transition: opacity .5s ease;
     }
+    #titleOverlay.title-fading {
+      opacity: 0;
+    }
+    #titleOverlay[hidden] { display: none !important; }
+    #titleOverlay .loading-cogs { visibility: hidden; }
     .loading-panel {
       display: grid;
       justify-items: center;
       gap: 16px;
       color: #263238;
       font-family: Arial, sans-serif;
+      width: 100%;
+      text-align: center;
     }
+    .unit-intro-title {
+      margin: 0;
+      box-sizing: border-box;
+      width: calc(100% - 2 * clamp(58px, 7.32vw, 96px));
+      padding: clamp(20px, 5vh, 48px) 16px;
+      background: rgba(255, 255, 255, .75);
+      border-block: 1px solid rgba(0, 0, 0, .10);
+      box-shadow: 0 7px 12px rgba(0, 0, 0, .20), 0 -1px 4px rgba(0, 0, 0, .08);
+      font-family: "HandwritingWeCan", Arial, sans-serif;
+      font-size: clamp(38px, 7vw, 100px);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      font-weight: 700;
+      /* Keep the title legible over either theme and colourful flashcards.
+         Identical outline on both layers avoids a visible jump. */
+      -webkit-text-stroke: 3px var(--page, #f8fbfa);
+      paint-order: stroke fill;
+    }
+    /* Keep the unit number and lesson title together as separate text groups.
+       When space runs out, break between the groups first. */
+    .unit-intro-number {
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .unit-intro-phrase {
+      display: inline-block;
+      max-width: 100%;
+      text-wrap: balance;
+      vertical-align: top;
+    }
+    /* When LD-unit is present, draw only its band. TL-unit still runs its
+       own fade timer and takes over instantly at the same position on load. */
+    #loadingScreen + #titleOverlay .unit-intro-title { visibility: hidden; }
+    html[data-theme="dark"] .unit-intro-title {
+      background: rgba(34, 40, 49, .82);
+      border-block-color: rgba(255, 255, 255, .13);
+      box-shadow: 0 7px 12px rgba(0, 0, 0, .36);
+    }
+    @media (max-width: 480px) {
+      .unit-intro-title { width: calc(100% - 24px); padding-inline: 10px; }
+    }
+    #loadingLabel {
+      position: absolute;
+      bottom: max(12px, 5vh);
+      left: 0;
+      right: 0;
+      text-align: center;
+    }
+    #loadingLabel:empty { display: none; }
     .loading-cogs {
       position: relative;
       width: 108px;
@@ -84,18 +145,26 @@
       .loading-cog { animation-duration: 6s; }
     }
   </style>
-  <link rel="stylesheet" href="css/classroom.css?v=20261125-alte-v80">
-  <script src="js/unit-loader.js?v=20261125-alte-v80" defer></script>
-  <script src="js/theme.js?v=20261125-alte-v80"></script>
+  <link rel="stylesheet" href="css/classroom.css?v=20261202-alte-v81">
+  <script src="js/loading-intro.js?v=20261202-alte-v81" defer></script>
+  <script src="js/unit-loader.js?v=20261202-alte-v81" defer></script>
+  <script src="js/theme.js?v=20261202-alte-v81"></script>
 </head>
 <body>
   <div id="loadingScreen" role="status" aria-live="polite" aria-label="Loading">
     <div class="loading-panel">
+      <h1 id="loadingTitle" class="unit-intro-title">ALT-e</h1>
       <div class="loading-cogs" aria-hidden="true">
         <div class="loading-cog">⚙</div>
         <div class="loading-cog">⚙</div>
       </div>
-      <div id="loadingLabel">Loading…</div>
+    </div>
+    <div id="loadingLabel" aria-live="assertive"></div>
+  </div>
+  <div id="titleOverlay" aria-hidden="true" hidden>
+    <div class="loading-panel">
+      <h1 id="introTitle" class="unit-intro-title"></h1>
+      <div class="loading-cogs" aria-hidden="true"></div>
     </div>
   </div>
   <div id="alteApp"></div>
